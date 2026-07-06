@@ -1,1 +1,37 @@
-FLOW
+# FLOW
+
+轻量级流程审批示例，基于 Java 17、Spring Boot 3、MyBatis-Flex。
+
+## 核心设计
+
+- `FlowDefinition`：JSON 流程定义，包含流程类型、起始节点、节点列表。
+- `NodeDefinition`：审批节点，支持多个审批人配置，审批人可以是用户或角色。
+- `BranchDefinition`：分支定义，使用 `condition` 绑定业务实现的 `FlowBranchEvaluator`，让业务代码决定分支是否命中。
+- `FlowInstance`：流程实例，记录业务 ID、流程类型、当前节点和状态。
+- `FlowHistory`：审批历史，记录每一次发起、通过、驳回以及节点流转。
+- `FlowApprovalService`：充血模型风格封装流程启动、通过、驳回，业务只需注册流程定义和分支判断器。
+
+## 请假流程示例
+
+`LeaveFlowConfiguration` 注册了一个请假流程：
+
+- 直属领导审批。
+- 如果 `days > 3`，通过 `leave.days.gt3` 分支进入 HR 审批。
+- 如果 `days <= 3`，直属领导审批后流程结束。
+- HR 驳回时回到直属领导节点，继续执行直属领导节点原有审批逻辑。
+
+## API 示例
+
+```http
+POST /api/leaves
+Content-Type: application/json
+
+{"applicantId":"u1","days":5,"reason":"年假"}
+```
+
+```http
+POST /api/leaves/{flowInstanceId}/approve
+Content-Type: application/json
+
+{"operatorId":"leader","comment":"同意","days":5}
+```
